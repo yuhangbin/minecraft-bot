@@ -6,12 +6,13 @@ const bot = mineflayer.createBot({
   port: parseInt(process.env.MC_PORT) || 25565,
   username: process.env.MC_USERNAME || 'ChatBot',
   password: process.env.MC_PASSWORD || null,
-  version: process.env.MC_VERSION || 'auto'
+  version: false,
+  auth: 'offline'
 });
 
 bot.on('spawn', () => {
   console.log('Bot has spawned in the server!');
-  bot.chat('Hello! I\'m your friendly chatbot. Type !help for commands.');
+  bot.chat('Hello! I\'m an echo bot. I will repeat everything you say.');
 });
 
 bot.on('chat', (username, message) => {
@@ -19,70 +20,26 @@ bot.on('chat', (username, message) => {
   
   console.log(`<${username}> ${message}`);
   
-  if (message.startsWith('!help')) {
-    bot.chat('Available commands: !help, !joke, !time, !players, !hello');
-    return;
+  // Bot commands
+  if (message.startsWith('!tp ')) {
+    const coords = message.slice(4).split(' ');
+    if (coords.length === 3) {
+      bot.chat(`/tp ${username} ${coords[0]} ${coords[1]} ${coords[2]}`);
+    }
   }
-  
-  if (message.startsWith('!joke')) {
-    const jokes = [
-      'Why don\'t skeletons fight each other? They don\'t have the guts!',
-      'What do you call a sleeping bull in Minecraft? A bulldozer!',
-      'Why did the creeper go to therapy? It had explosive anger issues!',
-      'What\'s a zombie\'s favorite type of music? Dead metal!',
-      'Why don\'t endermen ever win at poker? They always teleport when they get a good hand!'
-    ];
-    const randomJoke = jokes[Math.floor(Math.random() * jokes.length)];
-    bot.chat(randomJoke);
-    return;
+  else if (message === '!help') {
+    bot.chat('Commands: !tp x y z - teleport you');
   }
-  
-  if (message.startsWith('!time')) {
-    const timeOfDay = bot.time.timeOfDay;
-    const minecraftHours = Math.floor((timeOfDay + 6000) / 1000) % 24;
-    const minecraftMinutes = Math.floor(((timeOfDay + 6000) % 1000) / 16.67);
-    bot.chat(`Current time: ${minecraftHours.toString().padStart(2, '0')}:${minecraftMinutes.toString().padStart(2, '0')}`);
-    return;
-  }
-  
-  if (message.startsWith('!players')) {
-    const playerCount = Object.keys(bot.players).length;
-    bot.chat(`There are ${playerCount} players online.`);
-    return;
-  }
-  
-  if (message.startsWith('!hello')) {
-    bot.chat(`Hello ${username}! Nice to meet you!`);
-    return;
-  }
-  
-  if (message.toLowerCase().includes('hello') || message.toLowerCase().includes('hi')) {
-    bot.chat(`Hello ${username}!`);
-    return;
-  }
-  
-  if (message.toLowerCase().includes('how are you')) {
-    const responses = [
-      'I\'m doing great, thanks for asking!',
-      'Pretty good! Just enjoying the blocky world.',
-      'Fantastic! Ready to help with anything you need.',
-      'Good as always! How are you doing?'
-    ];
-    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-    bot.chat(randomResponse);
-    return;
-  }
-  
-  if (message.toLowerCase().includes('thank')) {
-    bot.chat('You\'re welcome! Happy to help!');
-    return;
+  else {
+    // Echo the message back
+    bot.chat(`${username}: ${message}`);
   }
 });
 
 bot.on('playerJoined', (player) => {
   console.log(`${player.username} joined the server.`);
   setTimeout(() => {
-    bot.chat(`Welcome to the server, ${player.username}! Type !help for commands.`);
+    bot.chat(`Welcome ${player.username}! I'm an echo bot - I'll repeat everything you say.`);
   }, 1000);
 });
 
@@ -92,7 +49,7 @@ bot.on('playerLeft', (player) => {
 });
 
 bot.on('kicked', (reason, loggedIn) => {
-  console.log(`Bot was kicked from the server: ${reason}`);
+  console.log(`Bot was kicked from the server:`, JSON.stringify(reason, null, 2));
 });
 
 bot.on('error', (err) => {
@@ -103,7 +60,15 @@ bot.on('end', () => {
   console.log('Bot disconnected from server');
   setTimeout(() => {
     console.log('Attempting to reconnect...');
-    bot.connect();
+    // Create a new bot instance for reconnection
+    const newBot = mineflayer.createBot({
+      host: process.env.MC_HOST || 'localhost',
+      port: parseInt(process.env.MC_PORT) || 25565,
+      username: process.env.MC_USERNAME || 'ChatBot',
+      password: process.env.MC_PASSWORD || null,
+      version: false,
+      auth: 'offline'
+    });
   }, 5000);
 });
 
